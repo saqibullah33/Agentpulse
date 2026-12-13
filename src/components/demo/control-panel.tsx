@@ -96,7 +96,7 @@ export function ControlPanel({ demo }: { demo: Demo }) {
       </div>
 
       <div className="grid gap-x-8 gap-y-5 border-t p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Agent speed" value={`${(settings.stepIntervalMs / 1000).toFixed(2)} s / step`} hint="Applies to the running agent within a moment.">
+        <Field label="Agent speed" value={`${(settings.stepIntervalMs / 1000).toFixed(2)} s / step`} hint={settings.mode === 'openai' ? 'Simulated agent only. The OpenAI agent publishes as the model works.' : 'Applies to the running agent within a moment.'}>
           <Slider
             aria-label="Agent step interval"
             min={STEP_INTERVAL_MIN_MS}
