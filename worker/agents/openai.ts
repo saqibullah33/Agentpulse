@@ -73,6 +73,8 @@ export function createOpenAIAgent(apiKey: string, model: string): Agent {
             if (a.type === 'url_citation' && a.url) sources.set(a.url, { title: a.title ?? a.url, url: a.url })
             break
           }
+          case 'response.incomplete':
+            throw new Error(`OpenAI response incomplete: ${event.response.incomplete_details?.reason ?? 'unknown reason'}`)
           case 'response.failed':
             throw new Error(event.response.error?.message ?? 'OpenAI response failed')
           case 'error':
