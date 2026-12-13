@@ -99,9 +99,11 @@ export function SequenceMatrix({
             <span data-testid="verdict-replay-recovered" className="font-mono text-replayed">{rep.replayed}</span> events through Replay
             (recovery {pct(rep.recoveryPct)}) and is missing <span data-testid="verdict-replay-missed" className="font-mono">{rep.missed}</span>
             {rep.missed > 0
-              ? persistOff > 0
-                ? ' — events sent without persist, or past their TTL or the replay limit, cannot be replayed.'
-                : ' — check the TTL and replay limit: expired or over-limit messages are not replayed.'
+              ? replay?.connection !== 'live'
+                ? ' — it will ask for them when it rejoins.'
+                : persistOff > 0
+                  ? ' — events sent without persist, or past their TTL or the replay limit, cannot be replayed.'
+                  : ' — check the TTL and replay limit: expired or over-limit messages are not replayed.'
               : '.'}
             {finished && rep.missed === 0 ? ' Complete history, no application event table.' : ''}
           </p>
