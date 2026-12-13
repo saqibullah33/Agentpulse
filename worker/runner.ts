@@ -81,7 +81,13 @@ export async function executeRun(claimed: AgentRun, deps: RunnerDeps): Promise<R
   }
 
   // An agent can sit in one long await (a model call); poll so a stop still aborts it.
-  const stopWatcher = setInterval(() => void refresh().catch(() => undefined), SETTINGS_POLL_MS * 2)
+  // It never writes `settings`: a slow response here must not overwrite a newer refresh().
+  const stopWatcher = setInterval(() => {
+    store
+      .get(claimed.id)
+      .then((fresh) => (!fresh || fresh.stop_requested) && abort.abort())
+      .catch(() => undefined)
+  }, SETTINGS_POLL_MS * 2)
 
   try {
     const agent = pickAgent(claimed, deps)
