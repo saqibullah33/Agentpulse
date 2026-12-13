@@ -1,0 +1,18 @@
+# Agent worker: a single bundled Node.js file, no Next.js.
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build:worker
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+RUN addgroup -S app && adduser -S app -G app
+COPY --from=build --chown=app:app /app/dist/worker.mjs ./worker.mjs
+USER app
+EXPOSE 54400
+HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:${WORKER_PORT:-${PORT:-54400}}/health" || exit 1
+CMD ["node", "worker.mjs"]
