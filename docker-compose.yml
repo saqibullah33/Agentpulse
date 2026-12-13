@@ -1,0 +1,32 @@
+# Web + worker. With no Supabase variables in the environment (or .env) this
+# starts in MOCK MODE; set them to run against a real project.
+#   docker compose up --build   ->  http://localhost:3000
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      AGENTPULSE_MODE: ${AGENTPULSE_MODE:-}
+      WORKER_PORT: "54400"
+    ports:
+      - "54400:54400" # health; in mock mode also the mock Realtime WebSocket the browser connects to
+    restart: unless-stopped
+
+  web:
+    build: .
+    environment:
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AGENTPULSE_MODE: ${AGENTPULSE_MODE:-}
+      MOCK_API_URL: http://worker:54400
+    ports:
+      - "3000:3000"
+    depends_on:
+      - worker
+    restart: unless-stopped
