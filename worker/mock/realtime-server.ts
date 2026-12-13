@@ -51,6 +51,7 @@ interface StoredMessage {
 interface Membership {
   joinRef: string | null
   identity: MockIdentity
+  private: boolean
   self: boolean
   ack: boolean
 }
@@ -186,6 +187,7 @@ export class MockRealtimeServer {
     conn.topics.set(topic, {
       joinRef: frame.joinRef,
       identity: identity ?? { role: 'user', userId: null },
+      private: config.private === true,
       self: config.broadcast?.self === true,
       ack: config.broadcast?.ack === true,
     })
@@ -257,7 +259,8 @@ export class MockRealtimeServer {
 
     for (const other of this.connections) {
       const m = other.topics.get(topic)
-      if (!m || other.socket.readyState !== 1) continue
+      // As in Realtime, a public and a private channel with the same topic never see each other.
+      if (!m || m.private !== membership.private || other.socket.readyState !== 1) continue
       if (other === conn && !membership.self) continue
       other.socket.send(encodeUserBroadcast(frame.topic, userEvent, userPayload))
     }
