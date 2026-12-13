@@ -314,6 +314,10 @@ export function useDemo() {
   const start = useCallback(async () => {
     setBusy(true)
     const created = await guarded(async () => {
+      const previous = runRef.current
+      if (previous && isActive(telemetryRef.current?.status ?? previous.status)) {
+        await api(`/api/runs/${previous.id}/stop`, { method: 'POST' }).catch(() => undefined)
+      }
       await teardown()
       setLogs([])
       logBuffer.current = []
@@ -447,8 +451,17 @@ export function useDemo() {
     }
 
     say(1, 'Starting the agent. Both viewers open their own WebSocket and join the same private channel.')
-    setSettings((s) => ({ ...s, mode: 'simulated', persist: true, ttlSeconds: null, stepIntervalMs: Math.min(s.stepIntervalMs, 1500) }))
-    settingsRef.current = { ...settingsRef.current, mode: 'simulated', persist: true, ttlSeconds: null, stepIntervalMs: Math.min(settingsRef.current.stepIntervalMs, 1500) }
+    // The guide's gap is 5+ events; keep the Replay limit large enough to recover all of it.
+    const forGuide = (s: DemoSettings): DemoSettings => ({
+      ...s,
+      mode: 'simulated',
+      persist: true,
+      ttlSeconds: null,
+      stepIntervalMs: Math.min(s.stepIntervalMs, 1500),
+      replayLimit: Math.max(s.replayLimit, REPLAY_LIMIT_DEFAULT),
+    })
+    setSettings(forGuide)
+    settingsRef.current = forGuide(settingsRef.current)
     const created = await start()
     // start() tears down the previous run, which cancels any guide; re-arm this one.
     if (guideToken.current === token + 1) guideToken.current = token
