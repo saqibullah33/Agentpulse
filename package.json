@@ -55,6 +55,7 @@
     "esbuild": "0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "supabase": "3.6.0",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.16",
     "typescript": "^5",
