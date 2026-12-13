@@ -159,7 +159,7 @@ export function Dashboard() {
           )}
 
           <Inspector logs={demo.logs} onClear={actions.clearLogs} />
-          <Experiments demo={demo} />
+          <Experiments key={run?.id ?? 'none'} demo={demo} />
         </>
       )}
     </div>

@@ -39,7 +39,7 @@ Press **Guided demo**. It runs the steps below with captions, using the same con
 |---|---|---|
 | Late joiner | After the run finishes: **Join late with Replay**, then **Join late without Replay** | With: whole run arrives as replayed. Without: nothing. |
 | Page reload | Reload mid-run | Both viewers start empty; only Replay rebuilds the run |
-| TTL expiry | TTL **5s**, start, disconnect both for 10+ s, reconnect | Expired events stay missed on both sides; rows say "expired" |
+| TTL expiry | TTL **5s**, start, disconnect both for 10+ s, reconnect | Events published more than 5 s before the rejoin stay missed on both sides (rows say "expired"); newer ones still replay. Expiry is per message, not per outage |
 | No persist | Switch **Persist** off while disconnected, wait, switch on, reconnect | Events sent without persist are missed by both; rows say "sent without persist" |
 | Replay limit | Limit **3**, disconnect for 6+ events, reconnect | Only the newest 3 are replayed |
 | Persistence authorization | **Send broadcast**, then **Send with persist: true** | First acknowledges `ok`; second is rejected — users may broadcast but not persist |
