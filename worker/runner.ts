@@ -80,6 +80,9 @@ export async function executeRun(claimed: AgentRun, deps: RunnerDeps): Promise<R
     ])
   }
 
+  // An agent can sit in one long await (a model call); poll so a stop still aborts it.
+  const stopWatcher = setInterval(() => void refresh().catch(() => undefined), SETTINGS_POLL_MS * 2)
+
   try {
     const agent = pickAgent(claimed, deps)
     totalSteps = agent.totalSteps
@@ -104,20 +107,22 @@ export async function executeRun(claimed: AgentRun, deps: RunnerDeps): Promise<R
     const iterator = agent.run(claimed, { signal: abort.signal, pace })
 
     let result: { report: string; sources: { title: string; url: string }[] } | null = null
+    // Once the final event is out the run is completed: a late stop must not drop the report.
+    const stopped = () => abort.signal.aborted && status !== 'completed'
     while (true) {
       await refresh()
-      if (abort.signal.aborted) break
+      if (stopped()) break
       const next = await iterator.next()
       if (next.done) {
         result = next.value
         break
       }
-      if (abort.signal.aborted) break
+      if (stopped()) break
       if (next.value.final) status = 'completed'
       await emit(next.value)
     }
 
-    if (abort.signal.aborted && status !== 'completed') {
+    if (stopped()) {
       status = 'cancelled'
       await emit({ type: 'task.cancelled', title: 'Task cancelled', detail: 'Stopped by the run owner', final: true })
       await store.update(claimed.id, { status, finished_at: new Date().toISOString() })
@@ -153,6 +158,7 @@ export async function executeRun(claimed: AgentRun, deps: RunnerDeps): Promise<R
       })
       .catch(() => undefined)
   } finally {
+    clearInterval(stopWatcher)
     await publisher?.close()
   }
   return status
